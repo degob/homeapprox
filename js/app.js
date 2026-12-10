@@ -25,6 +25,7 @@ import { StopLines } from "./stop-lines.js";
 import { StatsView } from "./stats-view.js";
 import { Caps, LineFilter, render, setView, state, walkBox } from "./results.js";
 import { Timeline } from "./timeline.js";
+import { BackNav } from "./back-nav.js";
 
 async function onSubmit(e) {
   e.preventDefault();
@@ -165,6 +166,7 @@ async function onBoards() {
 
 initInputs();
 Timeline.init();
+BackNav.init();
 $("earlier").addEventListener("click", () => onMore("earlier"));
 $("later").addEventListener("click", () => onMore("later"));
 $("boards").addEventListener("click", onBoards);
