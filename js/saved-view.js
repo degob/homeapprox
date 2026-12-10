@@ -5,7 +5,7 @@ import { MS_PER_MIN } from "./config.js";
 import { $, hhmm } from "./dom.js";
 import { Saved, SavedStatus } from "./saved.js";
 import { StopLines } from "./stop-lines.js";
-import { legTable } from "./journey-view.js";
+import { legTable, startTime } from "./journey-view.js";
 import { iconButton } from "./results.js";
 
 const WEEKLY_ICON = "↻";
@@ -47,7 +47,7 @@ export const SavedView = (() => {
     day.textContent = dayLabel(occ.start, now);
     const first = occ.legs[0];
     const last = occ.legs[occ.legs.length - 1];
-    t.append(day, hhmm(occ.start));
+    t.append(day, startTime(occ));
     if (first?.depDelayMin) {
       t.append(delayTag(first.depDelayMin));
     }

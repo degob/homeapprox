@@ -202,6 +202,24 @@ export function fitLabels(root) {
   fitPins(root);
 }
 
+// Departure of the first ride, walk to it in green underneath (as in the
+// graph); leaving home = hover/long-press title.
+//   17:55 – 18:24
+//    +9'
+export function startTime(j) {
+  const st = document.createElement("span");
+  st.className = "st";
+  st.textContent = hhmm(j.transitStart);
+  if (j.walkStartMin) {
+    const w = document.createElement("span");
+    w.className = "wm";
+    w.textContent = `+${j.walkStartMin}'`;
+    st.append(w);
+    st.title = `${j.walkStartMin} Min. Fussweg, los um ${hhmm(j.start)}`;
+  }
+  return st;
+}
+
 export function renderJourney(j, t0, t1, scale, past) {
   const li = document.createElement("li");
   li.dataset.startFrac = String((j.start - t0) / (t1 - t0 || 1));
@@ -211,7 +229,7 @@ export function renderJourney(j, t0, t1, scale, past) {
   times.className = "times";
   const tt = document.createElement("span");
   tt.className = "tt";
-  tt.textContent = `${hhmm(j.start)} – ${hhmm(j.end)}`;
+  tt.append(startTime(j), ` – ${hhmm(j.end)}`);
   times.append(tt);
   const dur = document.createElement("span");
   dur.className = "dur";

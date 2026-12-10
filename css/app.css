@@ -411,3 +411,6 @@ svg.graph .g-dur { fill: #fff; font-weight: 700; font-size: 11px; pointer-events
 svg.graph .g-hit { fill: transparent; cursor: pointer; }
 svg.graph .g-edge.g-on .g-bar { stroke: var(--ink); stroke-width: 2; }
 svg.graph .g-dim { opacity: .2; }
+/* Start time = first departure; walk to it in green underneath. */
+.st { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; vertical-align: top; }
+.st .wm { font-size: .65em; font-weight: 700; color: var(--walk); }
