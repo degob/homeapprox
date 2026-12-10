@@ -86,8 +86,9 @@ export const CallLog = (() => {
   }
 
   function begin(kind, meta = {}, now = Date.now()) {
+    const searches = data().searches; // loads the log first: nextId follows the stored ids
     current = { id: nextId++, t: now, kind, ...meta, ms: null, calls: {}, stops: {}, failed: [] };
-    data().searches.push(current);
+    searches.push(current);
     return current;
   }
 
