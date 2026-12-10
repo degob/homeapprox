@@ -406,6 +406,7 @@ svg.graph .g-line { fill: var(--surface); font-weight: 700; font-size: 11px; poi
 svg.graph .g-line.g-out { fill: var(--transit); }
 svg.graph .g-stop { fill: var(--muted); font-size: 11px; }
 svg.graph .g-time { fill: var(--ink); font-weight: 700; font-size: 13px; }
+svg.graph .g-walkmin { fill: var(--walk); font-weight: 700; font-size: 11px; }
 svg.graph .g-dur { fill: #fff; font-weight: 700; font-size: 11px; pointer-events: none; }
 svg.graph .g-hit { fill: transparent; cursor: pointer; }
 svg.graph .g-edge.g-on .g-bar { stroke: var(--ink); stroke-width: 2; }

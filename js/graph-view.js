@@ -1,7 +1,7 @@
 // Graph view: all shown journeys as one picture, shared parts drawn once.
 //
 //          17:50    18:00    18:10    18:20
-//   36' 17:46 ···▮T11▮▮▮▮▮▮▮┐ Oerlikon
+//   36' 17:50 ···▮T11▮▮▮▮▮▮▮┐ Oerlikon
 //   34' 17:48 ···▮S16▮▮▮▮▮▮▮┼▬▬▬S6▬▬▬▬┬··· 18:22
 //   33' 17:49 ··▮S6▮▮▮▮▮▮▮▮▮┘          └▮759▮··· 18:27
 //
@@ -212,13 +212,21 @@ export const GraphView = (() => {
       const xs = x(e.dep);
       const yy = y(e);
       const grp = el("g", { class: `g-start${lit(rows) ? "" : " g-dim"}` });
-      const time = el("text", { x: xs - 6, y: yy + 5, class: "g-time", "text-anchor": "end" }, hhmm(js[0].start));
+      // Departure of the first ride; the walk to it in green underneath.
+      //   17:55
+      //    +9'
+      const time = el("text", { x: xs - 6, y: yy + 5, class: "g-time", "text-anchor": "end" }, hhmm(js[0].transitStart));
+      const walk = js[0].walkStartMin
+        ? [el("text", { x: xs - 6, y: yy + 17, class: "g-walkmin", "text-anchor": "end" }, `+${js[0].walkStartMin}'`)]
+        : [];
+      walk.forEach((w) => w.append(el("title", {}, `${js[0].walkStartMin} Min. Fussweg, los um ${hhmm(js[0].start)}`)));
       const pillW = lo === hi ? 30 : 46;
       const pillX = xs - 6 - 40 - pillW;
       grp.append(
         el("rect", { x: pillX, y: yy - 9, width: pillW, height: 18, rx: 9, style: `fill:${durColor(lo, scale.best, scale.worst)}` }),
         el("text", { x: pillX + pillW / 2, y: yy + 4, class: "g-dur", "text-anchor": "middle" }, lo === hi ? `${lo}'` : `${lo}–${hi}'`),
         time,
+        ...walk,
         el("rect", { x: pillX, y: yy - ROW_H / 2, width: xs - pillX, height: ROW_H, class: "g-hit" })
       );
       grp.addEventListener("click", pick(`start:${rows.join(",")}`));
