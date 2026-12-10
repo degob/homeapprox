@@ -1,7 +1,7 @@
 // TransportApi: raw HTTP, nothing else knows the API shape
 
 import {
-  API_BASE, BOARD_LIMIT, BOARD_MODES, BoardKind, CONNECTIONS_PER_STOP, CallPurpose, LegKind, MS_PER_MIN,
+  API_BASE, API_CACHE_MS, BOARD_LIMIT, BOARD_MODES, BoardKind, CONNECTIONS_PER_STOP, CallPurpose, LegKind, MS_PER_MIN,
   MS_PER_SEC, STOP_BOARD_LIMIT, TRANSFER_WALK_MAX_MIN, TimeRef, UMLAUT_VARIANTS, station
 } from "./config.js";
 import { ApiStats } from "./api-stats.js";
@@ -22,6 +22,31 @@ export const TransportApi = (() => {
       CallLog.done(c, null, Date.now() - t0);
       throw err;
     }
+  }
+
+  // Identical request within API_CACHE_MS: the same (pending or done) JSON,
+  // no new call. Failures are not kept. Expired entries dropped on the way.
+  //   getJson("connections", "from=…&time=20:13…") ×2 in 2 min → 1 request
+  const cache = new Map();
+  function getJson(endpoint, params, purpose, count) {
+    const now = Date.now();
+    cache.forEach((v, k) => now - v.at >= API_CACHE_MS && cache.delete(k));
+    const key = `${endpoint}?${params}`;
+    const hit = cache.get(key);
+    if (hit) {
+      return hit.data;
+    }
+    const data = get(endpoint, params, purpose).then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const d = await res.json();
+      CallLog.found(res, count(d));
+      return d;
+    });
+    cache.set(key, { at: now, data });
+    data.catch(() => cache.delete(key));
+    return data;
   }
 
   const pad = (n) => String(n).padStart(2, "0");
@@ -177,40 +202,15 @@ export const TransportApi = (() => {
       limit: String(limit),
     });
 
-    const res = await get("connections", params, purpose);
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-
-    const data = await res.json();
-    CallLog.found(res, (data.connections || []).length);
+    const data = await getJson("connections", params, purpose, (d) => (d.connections || []).length);
     return (data.connections || []).map(toTrip);
   }
 
   const fmtBoardTime = (d) => `${fmtDate(d)} ${fmtTime(d)}`;
 
-  // Same board requested by several pairs in one search: fetch once.
-  const boardCache = new Map();
-  const BOARD_CACHE_MS = 60_000;
-
-  async function board(params, purpose) {
-    const key = params.toString();
-    const hit = boardCache.get(key);
-    if (hit && Date.now() - hit.at < BOARD_CACHE_MS) {
-      return hit.data;
-    }
-    const data = get("stationboard", params, purpose).then(async (res) => {
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const d = await res.json();
-      CallLog.found(res, (d.stationboard || []).length);
-      return d;
-    });
-    boardCache.set(key, { at: Date.now(), data });
-    data.catch(() => boardCache.delete(key));
-    return data;
-  }
+  // Boards go through the same cache: one board serves several pairs.
+  const board = (params, purpose) =>
+    getJson("stationboard", params, purpose, (d) => (d.stationboard || []).length);
 
   // Bus/tram times at `station` from `at` on: departures (BoardKind.DEPART)
   // or arrivals (BoardKind.ARRIVE), live when known. Sorted, unique.

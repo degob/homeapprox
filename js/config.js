@@ -63,7 +63,12 @@ export const WalkMode = Object.freeze({ SHOW: "show", HIDE: "hide" });
 export const CapKind = Object.freeze({ DURATION: "duration", CHANGES: "changes" });
 
 export const API_BASE = "https://transport.opendata.ch/v1";
-export const CONNECTIONS_PER_STOP = 6;
+// API allows 1–16. 12: with 6, a third of the pairs needed 2–4 pages to
+// cover 30 min (log of 32 searches); 12 covers those in 1–2 calls.
+export const CONNECTIONS_PER_STOP = 12;
+// Same request again within this time (repeated search, same board for
+// several pairs): answered from memory, not counted as an API call.
+export const API_CACHE_MS = 2 * 60_000;
 export const MAX_RESULTS = 15;
 export const STOP_ABBR_MAX = 6;
 export const MS_PER_MIN = 60_000;
