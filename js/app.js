@@ -134,10 +134,40 @@ async function onMore(side) {
   }
 }
 
+// "Mehr ab Haltestelle": board re-asks on the current result; says how
+// many connections that added.
+async function onBoards() {
+  const btn = $("boards");
+  if (!state.lastResult || btn.disabled) {
+    return;
+  }
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Lädt …";
+  try {
+    state.lastResult = await Planner.boards(state.lastResult);
+    StopLines.learn(state.lastResult.journeys);
+    render();
+    const n = state.lastResult.journeys.filter((j) => j.query?.board).length;
+    if (!$("status").textContent) {
+      $("status").textContent = n > 0
+        ? `${n} weitere Verbindung${n === 1 ? "" : "en"} ab Haltestelle`
+        : "Keine weiteren Verbindungen ab Haltestelle";
+    }
+  } catch (err) {
+    $("status").className = "error";
+    $("status").textContent = `Fehler: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
 initInputs();
 Timeline.init();
 $("earlier").addEventListener("click", () => onMore("earlier"));
 $("later").addEventListener("click", () => onMore("later"));
+$("boards").addEventListener("click", onBoards);
 placeFields.forEach((f) => f.init());
 PlacesEditor.init();
 SavedView.init();

@@ -322,7 +322,7 @@ describe("board re-asks (buses hidden behind a walk)", () => {
       "Wallisellen, Furtbach→Rigi Kulm": furtbach,
       "Wallisellen→Rigi Kulm": [conn(ride("S", "14", "Wallisellen", [10, 39], "Rigi Kulm", [12, 34], { trip: "s14-39" }))],
     });
-    const { journeys } = await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart", undefined, true);
     const viaBus = journeys.find((j) => j.homeStop === "Wallisellen, Furtbach");
     assert.ok(viaBus, "bus journey missing");
     assert.deepEqual(rides(viaBus), ["772", "S14"]);
@@ -336,7 +336,7 @@ describe("board re-asks (buses hidden behind a walk)", () => {
   test("board asks for bus and tram only, departures", async () => {
     const app = loadApp();
     connectionsFor(app, {});
-    await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart");
+    await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart", undefined, true);
     const boards = app.requests.filter((r) => r.path === "stationboard");
     assert.ok(boards.length >= app.HOME_STOPS.length);
     boards.forEach((r) => {
@@ -355,7 +355,7 @@ describe("board re-asks (buses hidden behind a walk)", () => {
         : [conn(s14, walk("Wallisellen", [10, 30], "Wallisellen, Furtbach", [10, 47]))]),
       "arrboard:Wallisellen, Furtbach": [{ category: "B", number: "772", stop: { station: { name: "Wallisellen, Furtbach" }, arrivalTimestamp: ts(10, 44) } }],
     });
-    const { journeys } = await app.Planner.plan("Rigi Kulm", at(8, 0), "toHome", "depart");
+    const { journeys } = await app.Planner.plan("Rigi Kulm", at(8, 0), "toHome", "depart", undefined, true);
     const viaBus = journeys.find((j) => j.homeStop === "Wallisellen, Furtbach");
     assert.ok(viaBus, "bus journey missing");
     assert.deepEqual(rides(viaBus), ["S14", "772"]);
@@ -370,7 +370,7 @@ describe("board re-asks (buses hidden behind a walk)", () => {
       "board:Wallisellen, Furtbach": [boardEntry("B", "772", "Wallisellen, Furtbach", [10, 17], [["Wallisellen, Sportzentrum", [10, 20]]])],
       "Wallisellen, Furtbach→Rigi Kulm": () => [walkToS14], // bus goes the wrong way: planner still walks
     });
-    const { journeys } = await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart", undefined, true);
     assert.equal(journeys.filter((j) => j.homeStop === "Wallisellen, Furtbach").length, 0);
   });
 
@@ -379,7 +379,7 @@ describe("board re-asks (buses hidden behind a walk)", () => {
     const many = Array.from({ length: 10 }, (_, i) =>
       boardEntry("B", "772", "Wallisellen, Furtbach", [10, 2 + i * 2], [["Wallisellen, Bahnhof", [10, 10 + i * 2]]], `b${i}`));
     connectionsFor(app, { "board:Wallisellen, Furtbach": many, "Wallisellen, Furtbach→Rigi Kulm": () => [walkToS14] });
-    await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart");
+    await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart", undefined, true);
     const asks = app.requests.filter((r) => r.path === "connections" && r.params.get("from") === "Wallisellen, Furtbach" && r.params.get("limit") === "3");
     assert.equal(asks.length, app.BOARD_MAX_REQUERIES);
   });
@@ -397,7 +397,7 @@ describe("pruning", () => {
       "board:Wallisellen, Ifang": [boardEntry("B", "787", "Wallisellen, Ifang", [10, 9], [["Zürich Oerlikon, Bahnhof Ost", [10, 24]]], "787x")],
       "Zürich Oerlikon→Bern": [conn(ride("S", "8", "Zürich Oerlikon", [10, 30], "Bern", [11, 30], { trip: "s8x" }))],
     });
-    const { journeys } = await app.Planner.plan("Bern", at(10, 0), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("Bern", at(10, 0), "fromHome", "depart", undefined, true);
     assert.equal(journeys.length, 1);
   });
 
@@ -407,7 +407,7 @@ describe("pruning", () => {
       "Wallisellen, Glatt (Tram)→Zürich Flughafen": [conn(ride("T", "12", "Wallisellen, Glatt (Tram)", [9, 55], "Zürich Flughafen, Bahnhof", [10, 13], { trip: "t12" }))],
       "Wallisellen→Zürich Flughafen": [conn(ride("T", "12", "Wallisellen, Bahnhof", [9, 56], "Zürich Flughafen, Bahnhof", [10, 13], { trip: "t12" }))],
     });
-    const { journeys } = await app.Planner.plan("Zürich Flughafen", at(9, 30), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("Zürich Flughafen", at(9, 30), "fromHome", "depart", undefined, true);
     assert.deepEqual([...journeys.map((j) => j.homeStop)], ["Wallisellen, Glatt (Tram)"]);
     assert.equal(hm(journeys[0].start), "09:42"); // 13 min walk
   });
@@ -418,7 +418,7 @@ describe("pruning", () => {
       "Zürich Flughafen→Wallisellen, Glatt (Tram)": [conn(ride("T", "12", "Zürich Flughafen, Bahnhof", [9, 0], "Wallisellen, Glatt (Tram)", [9, 19], { trip: "t12b" }))],
       "Zürich Flughafen→Wallisellen": [conn(ride("T", "12", "Zürich Flughafen, Bahnhof", [9, 0], "Wallisellen, Bahnhof", [9, 18], { trip: "t12b" }))],
     });
-    const { journeys } = await app.Planner.plan("Zürich Flughafen", at(8, 50), "toHome", "depart");
+    const { journeys } = await app.Planner.plan("Zürich Flughafen", at(8, 50), "toHome", "depart", undefined, true);
     // Glatt: 09:19 + 13 = 09:32; Bahnhof: 09:18 + 15 = 09:33.
     assert.deepEqual([...journeys.map((j) => j.homeStop)], ["Wallisellen, Glatt (Tram)"]);
   });
@@ -429,7 +429,7 @@ describe("pruning", () => {
       "Wallisellen, Glatt (Tram)→X": [conn(ride("T", "12", "Wallisellen, Glatt (Tram)", [9, 54], "X", [10, 13], { trip: "t12" }))],
       "Wallisellen→X": [conn(ride("T", "12", "Wallisellen, Bahnhof", [9, 56], "X", [10, 13], { trip: "t12" }))],
     });
-    const { journeys } = await app.Planner.plan("X", at(9, 30), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("X", at(9, 30), "fromHome", "depart", undefined, true);
     assert.equal(journeys.length, 2); // both leave home 09:41
   });
 
@@ -439,7 +439,7 @@ describe("pruning", () => {
       "Wallisellen, Säntisstrasse→X": [conn(ride("B", "774", "Wallisellen, Säntisstrasse", [10, 29], "X", [10, 50], { trip: "774a" }))],
       "Wallisellen→X": [conn(ride("B", "774", "Wallisellen, Bahnhof", [10, 26], "X", [10, 50], { trip: "774a" }))],
     });
-    const { journeys } = await app.Planner.plan("X", at(10, 0), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("X", at(10, 0), "fromHome", "depart", undefined, true);
     assert.ok(!journeys.some((j) => j.homeStop === "Wallisellen, Säntisstrasse"));
   });
 
@@ -449,7 +449,7 @@ describe("pruning", () => {
       "Wallisellen, Säntisstrasse→X": [conn(ride("B", "774", "Wallisellen, Säntisstrasse", [10, 29], "X", [10, 50], { trip: "774a" }))],
       "Wallisellen→X": [conn(ride("S", "8", "Wallisellen", [10, 30], "X", [10, 55], { trip: "s8" }))],
     });
-    const { journeys } = await app.Planner.plan("X", at(10, 0), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("X", at(10, 0), "fromHome", "depart", undefined, true);
     assert.ok(journeys.some((j) => j.homeStop === "Wallisellen, Säntisstrasse"));
   });
 
@@ -479,7 +479,7 @@ describe("alternatives", () => {
         return p.get("limit") === "6" ? list : [list[2]];
       },
     });
-    const { journeys } = await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart");
+    const { journeys } = await app.Planner.plan("Rigi Kulm", at(10, 0), "fromHome", "depart", undefined, true);
     const j = journeys.find((x) => x.homeStop === "Wallisellen, Furtbach");
     const alts = await app.Planner.alternatives(j, j.transfers[0]);
     // wait: departure vs. my arrival at the stop (10:26); delta: arrival at the destination vs. planned.

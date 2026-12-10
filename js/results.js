@@ -312,6 +312,7 @@ export function render() {
   $(GraphView.current() === View.GRAPH ? "v-graph" : "v-list").checked = true;
   $("earlier").hidden = !state.lastResult;
   $("later").hidden = !state.lastResult;
+  $("boards").hidden = !Planner.canBoards(state.lastResult);
   if (!state.lastResult) {
     return;
   }
@@ -334,7 +335,13 @@ export function render() {
   const scale = durationScale(all);
   if (GraphView.current() === View.GRAPH) {
     // Cards only for what is picked in the graph.
-    GraphView.render($("graph"), journeys, scale, (picked) => renderCards(list, picked, scale));
+    GraphView.render($("graph"), journeys, scale, (picked, tapped) => {
+      renderCards(list, picked, scale);
+      // Tap in the graph: bring its cards into view.
+      if (tapped && picked.length) {
+        list.firstElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
     return;
   }
   renderCards(list, journeys, scale);

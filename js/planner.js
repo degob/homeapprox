@@ -179,13 +179,22 @@ export const Planner = (() => {
       .map((trip) => toJourney(trip, ends, query));
   }
 
-  // One stop pair, complete: base query, then the board re-asks for each
-  // custom side.
-  async function forPairFull(ends, at, timeRef) {
+  const customSides = (ends) => [[Side.FROM, ends.from], [Side.TO, ends.to]].filter(([, p]) => p.custom);
+
+  // Board re-asks of one stop pair at each custom side, on a base result.
+  async function forPairBoards({ ends, base, at, timeRef }) {
+    const extra = await Promise.all(customSides(ends).map(([side]) => forPairBoard(ends, side, base, at, timeRef)));
+    return extra.flat();
+  }
+
+  // One stop pair: base query, plus the board re-asks when `boards`. The
+  // base is kept (`bases`) so the boards can be asked later on tap
+  // ("Mehr ab Haltestelle") without asking the base again.
+  async function forPairFull(ends, at, timeRef, boards) {
     const base = await forPairRaw(ends, at, timeRef);
-    const sides = [[Side.FROM, ends.from], [Side.TO, ends.to]].filter(([, p]) => p.custom);
-    const extra = await Promise.all(sides.map(([side]) => forPairBoard(ends, side, base, at, timeRef)));
-    return base.journeys.concat(...extra);
+    const job = { ends, base, at, timeRef };
+    const extra = boards ? await forPairBoards(job) : [];
+    return { journeys: base.journeys.concat(extra), job };
   }
 
   // Vehicle identity: API trip name (same bus at another stop has another time).
@@ -298,10 +307,11 @@ export const Planner = (() => {
 
   // Several (from, to) pairs: planned each, merged, ordered by departure;
   // failures labelled with the pair when there are several.
-  async function planPairs(pairs, at, timeRef) {
-    const settled = await Promise.allSettled(pairs.map(([f, t]) => planPlaces(f, t, at, timeRef)));
+  async function planPairs(pairs, at, timeRef, boards = false) {
+    const settled = await Promise.allSettled(pairs.map(([f, t]) => planPlaces(f, t, at, timeRef, boards)));
     const failed = [];
     let journeys = [];
+    let jobs = [];
     settled.forEach((r, i) => {
       if (r.status === "rejected") {
         failed.push(pairLabel(pairs[i]));
@@ -310,13 +320,15 @@ export const Planner = (() => {
       const tag = pairs.length > 1 ? `${pairLabel(pairs[i])}: ` : "";
       failed.push(...r.value.failed.map((f) => tag + f));
       journeys = journeys.concat(r.value.journeys);
+      jobs = jobs.concat(r.value.jobs);
     });
     journeys.sort((a, b) => a.start - b.start);
-    return { journeys, failed, at, timeRef, ...defaultRange(at, timeRef) };
+    return { journeys, failed, at, timeRef, jobs, ...defaultRange(at, timeRef) };
   }
 
   // Direction form of planPairs (tests, follow-up searches).
-  const plan = (placeOrPlaces, at, dir, timeRef, origin) => planPairs(pairsFor(placeOrPlaces, dir, origin), at, timeRef);
+  const plan = (placeOrPlaces, at, dir, timeRef, origin, boards = false) =>
+    planPairs(pairsFor(placeOrPlaces, dir, origin), at, timeRef, boards);
 
   // Pruning of merged results: per pair, each with its own custom sides.
   function prunePairs(journeys, pairs) {
@@ -337,33 +349,41 @@ export const Planner = (() => {
   // Core: every stop pair of the two places (base query + board re-asks at
   // custom ends), all in parallel; one failing pair doesn't block the others.
   //   from.stops × to.stops → forPairFull
-  async function planPlaces(from, to, at, timeRef) {
+  async function planPlaces(from, to, at, timeRef, boards = false) {
     const tasks = [];
     from.stops.forEach((sf) => to.stops.forEach((st) => tasks.push({
       label: from.custom && !to.custom ? sf.name : to.custom && !from.custom ? st.name : `${sf.name} → ${st.name}`,
-      run: () => forPairFull({ from, sf, to, st }, at, timeRef),
+      run: () => forPairFull({ from, sf, to, st }, at, timeRef, boards),
     })));
     const settled = await Promise.allSettled(tasks.map((t) => t.run()));
 
     const failed = [];
     let journeys = [];
+    const jobs = [];
     settled.forEach((r, i) => {
       if (r.status === "rejected") {
         failed.push(tasks[i].label);
         return;
       }
-      journeys = journeys.concat(r.value);
+      journeys = journeys.concat(r.value.journeys);
+      if (!boards && customSides(r.value.job.ends).length) {
+        jobs.push(r.value.job);
+      }
     });
     const secondary = new Set([...from.stops, ...to.stops].filter((s) => s.secondary).map((s) => s.name));
     CallLog.note("raw", journeys, secondary);
     journeys = prune(journeys, from, to);
 
-    // Keep journeys within the requested window, ordered by departure.
-    const fits = timeRef === TimeRef.DEPART ? (j) => j.start >= at : (j) => j.end <= at;
-    journeys = journeys.filter(fits).sort((a, b) => a.start - b.start);
+    journeys = fitting(journeys, at, timeRef);
     CallLog.note("kept", journeys);
 
-    return { journeys, failed, at, timeRef, ...defaultRange(at, timeRef) };
+    return { journeys, failed, at, timeRef, jobs, ...defaultRange(at, timeRef) };
+  }
+
+  // Keep journeys within the requested window, ordered by departure.
+  function fitting(journeys, at, timeRef) {
+    const fits = timeRef === TimeRef.DEPART ? (j) => j.start >= at : (j) => j.end <= at;
+    return journeys.filter(fits).sort((a, b) => a.start - b.start);
   }
 
   // Applied on already fetched journeys, so toggling needs no new search.
@@ -532,7 +552,7 @@ export const Planner = (() => {
       const lookback = timeRef === TimeRef.DEPART ? RECENT_PAST_MIN : 0;
       const r = await planPairs(pairs, shift(at, -lookback), timeRef);
       const hi = timeRef === TimeRef.DEPART ? shift(at, MIN_WINDOW_MIN) : r.hi;
-      return { ...r, at, hi, params: { pairs, timeRef } };
+      return { ...r, at, hi, params: { pairs, timeRef, boards: false } };
     });
   }
 
@@ -560,9 +580,10 @@ export const Planner = (() => {
     } else {
       q = earlier ? result.lo : hi;
     }
-    const more = await planPairs(pairs, q, timeRef);
+    const more = await planPairs(pairs, q, timeRef, result.params.boards);
     return {
       ...result,
+      jobs: [...result.jobs, ...more.jobs],
       journeys: prunePairs([...result.journeys, ...more.journeys], pairs),
       failed: [...new Set([...result.failed, ...more.failed])],
       lo,
@@ -570,5 +591,32 @@ export const Planner = (() => {
     };
   }
 
-  return { plan, planPlaces, planPairs, search, searchPairs, extend, visible, suggest, stopAbbr, shortName, alternatives, followUpSearch };
+  // "Mehr ab Haltestelle": the board re-asks left out of the search, on its
+  // kept base results. Later "Frühere"/"Spätere" then include them.
+  //   result.jobs: one per stop pair with a custom end
+  function boards(result) {
+    const { pairs } = result.params;
+    return logged("boards", { pairs: pairs.map(pairLabel), timeRef: result.timeRef }, async () => {
+      const settled = await Promise.allSettled(result.jobs.map(async (job) =>
+        fitting(await forPairBoards(job), job.at, job.timeRef)));
+      const extra = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+      const failed = settled.some((r) => r.status === "rejected") ? ["Abfahrtstafeln"] : [];
+      const secondary = new Set(result.jobs.flatMap(({ ends }) => [ends.sf, ends.st]).filter((x) => x.secondary).map((x) => x.name));
+      CallLog.note("raw", extra, secondary);
+      const journeys = prunePairs([...result.journeys, ...extra], pairs);
+      CallLog.note("kept", journeys.filter((j) => j.query?.board), secondary);
+      return {
+        ...result,
+        jobs: [],
+        journeys,
+        failed: [...new Set([...result.failed, ...failed])],
+        params: { ...result.params, boards: true },
+      };
+    });
+  }
+
+  // Board re-asks still possible on this result.
+  const canBoards = (result) => Boolean(result?.jobs?.length);
+
+  return { plan, planPlaces, planPairs, search, searchPairs, extend, boards, canBoards, visible, suggest, stopAbbr, shortName, alternatives, followUpSearch };
 })();

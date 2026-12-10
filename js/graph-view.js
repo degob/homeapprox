@@ -38,6 +38,7 @@ const el = (name, attrs = {}, text) => {
 export const GraphView = (() => {
   let view = localStorage.getItem(VIEW_KEY) === View.GRAPH ? View.GRAPH : View.LIST;
   let selected = null; // edge key or "start:<row>"
+  let tapped = false; // this render comes from a tap (cards get scrolled to)
 
   const current = () => view;
   function set(v) {
@@ -50,8 +51,9 @@ export const GraphView = (() => {
     return [5, 10, 15, 30, 60].find((m) => m * pxPerMin >= 48) || 60;
   }
 
-  // Renders into `box`; onSelect(journeys) gets the picked journeys (or all
-  // when nothing is picked) for the cards below.
+  // Renders into `box`; onSelect(journeys, tapped) gets the picked journeys
+  // (none when nothing is picked) for the cards below; `tapped` when a tap
+  // in the graph caused it.
   function render(box, journeys, scale, onSelect) {
     box.replaceChildren();
     if (!journeys.length) {
@@ -86,6 +88,7 @@ export const GraphView = (() => {
     const pick = (key) => (e) => {
       e.stopPropagation();
       selected = selected === key ? null : key;
+      tapped = true;
       render(box, journeys, scale, onSelect);
     };
 
@@ -240,7 +243,8 @@ export const GraphView = (() => {
     fit(labels, names);
 
     const picked = litRows ? [...litRows].sort((a, b) => a - b).map((r) => g.rows[r].journey) : [];
-    onSelect(picked);
+    onSelect(picked, tapped);
+    tapped = false;
   }
 
   // After layout: line names that don't fit go above-left of their bar;

@@ -46,7 +46,9 @@ export const StatsView = (() => {
   function renderLog() {
     const items = CallLog.recent(LOG_SHOWN).map((s) => {
       const li = document.createElement("li");
-      const what = s.kind === "extend" ? `${s.side === "earlier" ? "Frühere" : "Spätere"}: ` : "";
+      const what = s.kind === "extend"
+        ? `${s.side === "earlier" ? "Frühere" : "Spätere"}: `
+        : s.kind === "boards" ? "Mehr ab Haltestelle: " : "";
       const secs = s.ms === null ? "" : `, ${(s.ms / 1000).toFixed(1)} s`;
       const calls = SEARCH_CALLS.map(([p, label]) => `${label} ${s.calls[p] || 0}`).join(" · ");
       const shown = s.error
