@@ -12,7 +12,7 @@
 //       ──► stations, places (localStorage)
 //   config, dom: shared constants and helpers
 
-import { DEBOUNCE_MS } from "./config.js";
+import { DEBOUNCE_MS, View } from "./config.js";
 import { Planner } from "./planner.js";
 import { Stations } from "./stations.js";
 import { Places } from "./places.js";
@@ -23,7 +23,7 @@ import { PlacesEditor } from "./places-editor.js";
 import { SavedView } from "./saved-view.js";
 import { StopLines } from "./stop-lines.js";
 import { StatsView } from "./stats-view.js";
-import { Caps, LineFilter, render, state, walkBox } from "./results.js";
+import { Caps, LineFilter, render, setView, state, walkBox } from "./results.js";
 import { Timeline } from "./timeline.js";
 
 async function onSubmit(e) {
@@ -153,6 +153,8 @@ $("date").addEventListener("change", onDateChange);
 $("date").addEventListener("blur", () => { $("date").hidden = true; });
 $("form").addEventListener("submit", onSubmit);
 walkBox.addEventListener("change", render);
+$("v-list").addEventListener("change", () => setView(View.LIST));
+$("v-graph").addEventListener("change", () => setView(View.GRAPH));
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);

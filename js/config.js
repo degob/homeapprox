@@ -116,3 +116,7 @@ export const LOG_MAX_SEARCHES = 200;
 export const LOG_MAX_CALLS = 3000; // ~150 B each
 export const LOG_SHOWN = 10;
 export const LOG_FILE = "homeapprox-log.json";
+
+// Results as a list of cards or as one graph with shared parts merged.
+export const View = Object.freeze({ LIST: "list", GRAPH: "graph" });
+export const VIEW_KEY = "homeapprox.view";

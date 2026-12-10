@@ -3,11 +3,12 @@
 // state: the current search result and UI flags, shared with app.js
 // (ES imports are read-only, so it is an object, not two lets).
 
-import { CapKind, LegKind, MS_PER_MIN, RECENT_PAST_MIN, TimeRef, WalkMode } from "./config.js";
+import { CapKind, LegKind, MS_PER_MIN, RECENT_PAST_MIN, TimeRef, View, WalkMode } from "./config.js";
 import { Planner } from "./planner.js";
 import { $, minutes } from "./dom.js";
 import { durColor, fitLabels, renderJourney } from "./journey-view.js";
 import { Timeline } from "./timeline.js";
+import { GraphView } from "./graph-view.js";
 
 function durationScale(journeys) {
   const mins = journeys.map((j) => minutes(j.start, j.end));
@@ -296,10 +297,19 @@ function pastLabel(j) {
   return asked ? `vor ${n} Min.` : `${n} Min. früher`;
 }
 
+export function setView(v) {
+  GraphView.set(v);
+  render();
+}
+
 export function render() {
   const list = $("results");
   list.replaceChildren();
   $("summary").replaceChildren();
+  $("graph").replaceChildren();
+  $("views").hidden = !state.lastResult;
+  $("graph").hidden = GraphView.current() !== View.GRAPH;
+  $(GraphView.current() === View.GRAPH ? "v-graph" : "v-list").checked = true;
   $("earlier").hidden = !state.lastResult;
   $("later").hidden = !state.lastResult;
   if (!state.lastResult) {
@@ -321,9 +331,23 @@ export function render() {
     return;
   }
 
+  const scale = durationScale(all);
+  if (GraphView.current() === View.GRAPH) {
+    // Cards only for what is picked in the graph.
+    GraphView.render($("graph"), journeys, scale, (picked) => renderCards(list, picked, scale));
+    return;
+  }
+  renderCards(list, journeys, scale);
+}
+
+// Cards with time bars on one shared axis.
+function renderCards(list, journeys, scale) {
+  list.replaceChildren();
+  if (!journeys.length) {
+    return;
+  }
   const t0 = Math.min(...journeys.map((j) => j.start));
   const t1 = Math.max(...journeys.map((j) => j.end));
-  const scale = durationScale(all);
   journeys.forEach((j) => {
     const li = renderJourney(j, t0, t1, scale, pastLabel(j));
     li.classList.toggle("past", Boolean(pastLabel(j)));

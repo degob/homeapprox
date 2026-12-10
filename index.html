@@ -117,7 +117,13 @@
 
 <p id="status" role="status"></p>
 <div id="summary"></div>
+<!-- List of cards, or one graph with shared parts merged (cards for the picked part below). -->
+<div id="views" class="seg views" role="radiogroup" aria-label="Ansicht" hidden>
+  <input type="radio" name="view" id="v-list" value="list" checked><label for="v-list">☰ Liste</label>
+  <input type="radio" name="view" id="v-graph" value="graph"><label for="v-graph">⑂ Graph</label>
+</div>
 <button type="button" id="earlier" class="more" hidden>Frühere Verbindungen</button>
+<div id="graph" hidden></div>
 <ol id="results"></ol>
 <button type="button" id="later" class="more" hidden>Spätere Verbindungen</button>
 </main>

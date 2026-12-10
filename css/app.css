@@ -386,3 +386,27 @@ label.ghost { font-weight: 700; border-radius: 8px; padding: .6rem 1.2rem; curso
 .stats-log li { display: block; padding: .3rem 0; border-bottom: 1px solid var(--line); }
 .stats-log strong { display: block; font-weight: 600; }
 .stats-log .meta { display: block; font-size: inherit; }
+
+/* View switch (list / graph) and the graph. */
+.views { margin: 0 0 .75rem; font-size: .95rem; }
+#graph {
+  margin: 0 0 .75rem; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; overflow: hidden;
+}
+.graph-scroll { overflow-x: auto; }
+svg.graph { display: block; font: 12px "Atkinson Hyperlegible", system-ui, sans-serif; }
+svg.graph .g-grid { stroke: var(--line); stroke-dasharray: 2 4; }
+svg.graph .g-now { stroke: var(--bad); stroke-width: 1.5; }
+svg.graph .g-tick { fill: var(--muted); text-anchor: middle; font-size: 11px; }
+svg.graph .g-bar { fill: var(--transit); }
+svg.graph .g-walk { stroke: var(--walk); stroke-width: 3; stroke-dasharray: 0 6; stroke-linecap: round; }
+svg.graph .g-link { fill: none; stroke: var(--transit); stroke-width: 2; opacity: .55; }
+svg.graph .g-link.g-wait { stroke: var(--muted); stroke-dasharray: 3 3; opacity: .8; }
+svg.graph .g-line { fill: var(--surface); font-weight: 700; font-size: 11px; pointer-events: none; }
+svg.graph .g-line.g-out { fill: var(--transit); }
+svg.graph .g-stop { fill: var(--muted); font-size: 11px; }
+svg.graph .g-time { fill: var(--ink); font-weight: 700; font-size: 13px; }
+svg.graph .g-dur { fill: #fff; font-weight: 700; font-size: 11px; pointer-events: none; }
+svg.graph .g-hit { fill: transparent; cursor: pointer; }
+svg.graph .g-edge.g-on .g-bar { stroke: var(--ink); stroke-width: 2; }
+svg.graph .g-dim { opacity: .2; }
