@@ -1,6 +1,8 @@
 // Back button / back gesture: steps up the page instead of leaving it.
 //
 //   open panel (★ / ⚙)            → close it
+//   open connection (details)     → collapse it
+//   pick in the graph             → clear it (all lit again)
 //   below the graph (graph view)  → scroll to the graph
 //   scrolled down                 → scroll to the top
 //   at the top                    → leave as usual
@@ -13,6 +15,7 @@
 // can leave early.
 
 import { $ } from "./dom.js";
+import { GraphView } from "./graph-view.js";
 
 const SCROLL_MIN_PX = 80; // less than this counts as "at the top"
 const GRAPH_MARGIN_PX = 8;
@@ -21,6 +24,10 @@ const SETTLE_MAX_MS = 1500; // give up waiting for a smooth scroll
 export const BackNav = (() => {
   const panels = () => [["saved-btn", "saved-panel"], ["settings", "places-panel"]]
     .filter(([, panel]) => !$(panel).hidden);
+
+  // Cards with their leg details open.
+  const openCards = () => [...document.querySelectorAll("#results > li")]
+    .filter((li) => li.querySelector(":scope > .details")?.hidden === false);
 
   // Graph's top in page coordinates, when the graph is shown.
   function graphTop() {
@@ -35,6 +42,12 @@ export const BackNav = (() => {
   function nextStep() {
     if (panels().length) {
       return { close: true };
+    }
+    if (openCards().length) {
+      return { collapse: true };
+    }
+    if (GraphView.hasSelection()) {
+      return { unpick: true };
     }
     const y = window.scrollY;
     const g = graphTop();
@@ -63,6 +76,27 @@ export const BackNav = (() => {
     }
     if (step.close) {
       panels().forEach(([btn]) => $(btn).click());
+      arm();
+      return;
+    }
+    if (step.unpick) {
+      // Its cards go away; the graph comes into view.
+      GraphView.clear();
+      const g = graphTop();
+      if (g !== null && window.scrollY > g) {
+        window.scrollTo({ top: g, behavior: "smooth" });
+      }
+      setTimeout(arm, 600);
+      return;
+    }
+    if (step.collapse) {
+      const cards = openCards();
+      cards.forEach((li) => { li.querySelector(":scope > .details").hidden = true; });
+      // Card top scrolled away above? Bring it back so you see what closed.
+      const top = cards[0].getBoundingClientRect().top;
+      if (top < 0) {
+        window.scrollBy({ top: top - 8 });
+      }
       arm();
       return;
     }

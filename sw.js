@@ -6,7 +6,7 @@
 //   anything else     → not touched (transport API, fonts): always live
 //
 // Bump VERSION when the list of cached files changes.
-const VERSION = "v9";
+const VERSION = "v10";
 const CACHE = `homeapprox-${VERSION}`;
 // Every js/ module must be listed (checked by tests/pwa.test.mjs).
 const SHELL = [

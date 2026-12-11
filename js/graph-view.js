@@ -39,6 +39,7 @@ export const GraphView = (() => {
   let view = localStorage.getItem(VIEW_KEY) === View.GRAPH ? View.GRAPH : View.LIST;
   let selected = null; // edge key or "start:<row>"
   let tapped = false; // this render comes from a tap (cards get scrolled to)
+  let last = null; // arguments of the last render, for clear()
 
   const current = () => view;
   function set(v) {
@@ -55,6 +56,7 @@ export const GraphView = (() => {
   // (none when nothing is picked) for the cards below; `tapped` when a tap
   // in the graph caused it.
   function render(box, journeys, scale, onSelect) {
+    last = [box, journeys, scale, onSelect];
     box.replaceChildren();
     if (!journeys.length) {
       onSelect([]);
@@ -291,5 +293,14 @@ export const GraphView = (() => {
     });
   }
 
-  return { current, set, render };
+  // Something picked (others greyed out)? clear() lights all again.
+  const hasSelection = () => view === View.GRAPH && selected !== null && Boolean(last?.[0].firstChild);
+  function clear() {
+    selected = null;
+    if (last) {
+      render(...last);
+    }
+  }
+
+  return { current, set, render, hasSelection, clear };
 })();
